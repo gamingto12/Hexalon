@@ -1,40 +1,108 @@
 #
 # Hexalon Configuration
 #
-# Any and all formats will use Adventure's MiniMessage text formatting system. For more information and to test out MiniMessage formatted text,
-#   visit https://webui.advntr.dev/
+# Formats shown in Minecraft use Adventure's MiniMessage text formatting. To learn more and to test
+#   formatted text, visit https://webui.advntr.dev/
+# Formats sent to Discord use Discord markdown and {placeholders}.
+#
+# After editing, run /hexalon reload. Only a changed bot token causes a reconnect.
 #
 
-# The main configuration for the bot
+# The Discord bot
 # discord.token = The bot's token, you can make a bot @ https://discord.com/developers/applications
-# discord.format = The format for messages sent to the Minecraft server; supports <role>, <author>, and <message>
-# discord.activity = The bot's status
-# discord.guild-id = The ID to the server where the bot is located
-# discord.channels = The channel IDs for the bot to send messages to
-# discord.adminRoleIds = The list of role IDs to use the AdminConsole command
-# discord.console = Enable/Disable console forwarding
-# discord.chat-role-ignore-list = Discord role names or IDs to omit from the Minecraft chat format
-# discord.invite = Your server invite link
+#                 The bot needs the "Message Content" privileged intent.
+# discord.guild-id = The ID of the server (guild) where the bot is located
+# discord.activity = The bot's status ("Watching ...")
+# discord.invite = Your server invite link, shown by /hexalon invite
+# discord.channels = Named channels, each written as <name>-id.
+#     chat-id    - in-game chat is mirrored here (see chat.channel)
+#     console-id - optional: server console output, and commands typed here are run
+#     Other plugins can use any extra <name>-id entries you add through the Hexalon API.
+# discord.adminRoleIds = Role IDs allowed to use admin slash commands such as /console
+# discord.format = How Discord messages appear in Minecraft; supports <role>, <author> and <message>
+# discord.chat-role-ignore-list = Role names or IDs never shown as <role>
+# discord.console = Enable/disable running commands from Discord, and commands that are refused
 discord:
   token: ""
-  format: "<dark_gray>[<dark_aqua>Discord</dark_aqua>] [<role>] <red><author> <dark_gray>» <white><message>"
-  chat-role-ignore-list: ["Don't show me", "Misc role"]
-  activity: "koolfreedom.eu.org"
   guild-id: ""
+  activity: "koolfreedom.eu.org"
+  invite:
   channels:
     chat-id: ""
-    # Optional: Channel ID for server console logging
     console-id: ""
   adminRoleIds:
     - ""
+  format: "<dark_gray>[<dark_aqua>Discord</dark_aqua>] [<role>] <red><author> <dark_gray>» <white><message>"
+  chat-role-ignore-list: ["Don't show me", "Misc role"]
   console:
     enabled: false
     disallowed-commands: ["op", "deop", "?", "execute"]
-  invite:
 
-# The address to your server, this is used to send an embed when someone asks "what is the ip"
+# In-game chat, sent to Discord
+# chat.channel = Name of the channel (from discord.channels) chat is sent to and read from
+# chat.use-display-name = true: show players' full display name (prefixes, nicknames, ...),
+#     false: show only their account name. Applies to webhook names, join/quit messages, etc.
+# chat.escape-markdown = Show player text literally instead of letting it format Discord messages
+# chat.format = Message format when webhooks are off or fail. Placeholders: {player}, {username},
+#     {displayname}, {message}
+# chat.webhook = Send chat as a webhook, so each message shows the player's name and skin head as
+#     the author instead of coming from the bot.
+#   enabled = Turn the feature on. The bot needs "Manage Webhooks" in the channel, unless you set url.
+#   url = Optional: use this existing webhook. Leave blank to find/create one named <name> automatically.
+#   name = Name of the webhook that is created automatically.
+#   username-format = Author name. Placeholders: {name} (display name or account name, per
+#       chat.use-display-name), {username}, {displayname}
+#   avatar-url = Author picture. Placeholders: {uuid}, {name}. Leave blank to use the webhook's picture.
+#       Other options: https://crafatar.com/avatars/{uuid}?overlay or https://minotar.net/helm/{name}/128
+chat:
+  channel: chat
+  use-display-name: false
+  escape-markdown: true
+  format: "**{player}** » {message}"
+  webhook:
+    enabled: false
+    url: ""
+    name: "Hexalon"
+    username-format: "{name}"
+    avatar-url: "https://mc-heads.net/avatar/{uuid}/128"
+
+# Join, quit, death and server start/stop announcements
+# game-events.channel = Channel the announcements are sent to
+# Each event can be turned off and has its own format. Placeholders: {player}, {username},
+# {displayname}; death messages also have {message}.
+game-events:
+  channel: chat
+  join:
+    enabled: true
+    format: "**{player} joined the server**"
+  first-join:
+    enabled: true
+    format: "**{player} joined for the first time**"
+  quit:
+    enabled: true
+    format: "**{player} left the server**"
+  death:
+    enabled: true
+    format: "[Death] {message}"
+  server-start:
+    enabled: true
+    format: "**Server has started**"
+  server-stop:
+    enabled: true
+    format: "**Server has stopped**"
+
+# server.address = The address to your server, sent as an embed when someone asks "what is the ip"
+# server.ip-responder = Turn that automatic reply on or off
 server:
   address: 127.0.0.1
+  ip-responder: true
 
+# updater.enabled = Check for new releases and stage them in plugins/update/ for the next restart.
+#                   Only tagged releases are ever offered, and a download is installed only if its
+#                   Ed25519 signature (Hexalon.jar.sig next to the jar) verifies against the key built
+#                   into this plugin. Unsigned or mismatching downloads are rejected.
+# updater.jar-url = Where to download updates from (the website and GitHub are used as fallbacks).
+#                   The signature is fetched from the same URL with ".sig" appended.
 updater:
+  enabled: true
   jar-url: "https://gamingto12.me/Hexalon.jar"

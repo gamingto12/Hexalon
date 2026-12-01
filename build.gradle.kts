@@ -17,17 +17,29 @@ repositories {
 
 dependencies {
     compileOnly(libs.paper.api)
-    implementation(libs.lombok)
     compileOnly(libs.log4j.core)
-    annotationProcessor(libs.lombok)
-    implementation(libs.jda)
+
+    // `api`: Discord4J types appear in Hexalon's public API (me.gamingto12.api), so plugins that
+    // compile against Hexalon need them on their classpath too.
+    api(libs.discord4j.core)
     implementation(libs.bstats)
+    compileOnly(libs.lombok)
+    annotationProcessor(libs.lombok)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+// Paper already provides SLF4J; shipping a second copy would only add weight.
+configurations.runtimeClasspath {
+    exclude(group = "org.slf4j")
 }
 
 paper {
     name = "Hexalon"
     version = project.version.toString()
-    main = "me.gamingto12.Hexalon"
+    main = "me.gamingto12.hexalon.Hexalon"
     load = BukkitPluginDescription.PluginLoadOrder.POSTWORLD
     apiVersion = "26.2"
     author = "gamingto12"
@@ -70,6 +82,14 @@ val buildPropertiesMap = mapOf(
 )
 
 tasks {
+    withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+
     jar {
         enabled = false
     }
@@ -77,7 +97,20 @@ tasks {
     shadowJar {
         archiveFileName.set("Hexalon.jar")
         finalizedBy("incrementBuildNumber")
-        relocate("org.bstats", "me.gamingto12.libs.bstats")
+
+        mergeServiceFiles()
+
+        // Discord4J and Reactor stay under their original package names on purpose, so that other
+        // plugins compiling against Hexalon's API see the very same classes at runtime.
+        // Netty is the exception: Paper ships its own copy, so ours is moved aside to avoid clashes.
+        relocate("io.netty", "me.gamingto12.hexalon.libs.netty")
+        relocate("org.bstats", "me.gamingto12.hexalon.libs.bstats")
+
+        // Native transports are not needed (Netty falls back to NIO) and make up much of the size.
+        exclude("META-INF/native/**")
+        exclude("META-INF/maven/**", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES")
+        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+        exclude("META-INF/versions/*/module-info.class", "module-info.class")
     }
 
     assemble {
