@@ -3,7 +3,8 @@ name: Release
 # Publishes a release when a version tag is pushed, e.g.:
 #   git tag v1.3.0 && git push origin v1.3.0
 # The tag is the source of truth for the version. Only releases reach the website and GitHub Releases,
-# so the in-game update checker announces releases, never individual commits.
+# so the in-game update checker announces releases, never individual commits. The API artifact for
+# other plugins (hexalon-api) goes to https://gamingto12.me/maven in the same step.
 #
 # Required repository secrets:
 #   UPDATE_SIGNING_KEY       Ed25519 private key from `java tools/UpdateKeys.java keygen`
@@ -81,9 +82,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            build/libs/Hexalon.jar build/libs/Hexalon.jar.sig \
-            --title "Hexalon $VERSION" --generate-notes --verify-tag
+          # Re-running a failed release must not fail here just because the release already exists.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "::notice::GitHub release $GITHUB_REF_NAME already exists; leaving it as it is."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              build/libs/Hexalon.jar build/libs/Hexalon.jar.sig \
+              --title "Hexalon $VERSION" --generate-notes --verify-tag
+          fi
 
       - name: Check out website
         uses: actions/checkout@v4
@@ -102,16 +108,21 @@ jobs:
           if [[ -n "$current" ]]; then
             newest="$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)"
             if [[ "$newest" != "$VERSION" || "$current" == "$VERSION" ]]; then
-              echo "Website already has $current; not publishing $VERSION" >&2
+              echo "::warning title=Website not updated::The website already advertises version '$current', which is not older than $VERSION, so nothing was published (no jar, no Maven files). If '$current' is wrong, fix the 'hexalon' file in the website repo and re-run this workflow."
               exit 0
             fi
           fi
 
           cp build/libs/Hexalon.jar website/Hexalon.jar
           cp build/libs/Hexalon.jar.sig website/Hexalon.jar.sig
+
+          # Maven repository for plugins that use the API: https://gamingto12.me/maven
+          ./gradlew --no-daemon publishApiPublicationToWebsiteRepository \
+            -Pversion="$VERSION" -PmavenRepoDir="$GITHUB_WORKSPACE/website/maven"
+
           printf '%s\n' "$VERSION" > website/hexalon
           git -C website config user.name 'github-actions[bot]'
           git -C website config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C website add Hexalon.jar Hexalon.jar.sig hexalon
+          git -C website add Hexalon.jar Hexalon.jar.sig hexalon maven
           git -C website commit -m "Release Hexalon ${VERSION}"
           git -C website push

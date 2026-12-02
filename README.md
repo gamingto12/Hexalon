@@ -107,26 +107,24 @@ so it is exercised exactly the way you will use it.
 
 ### Adding Hexalon as a dependency
 
-Hexalon is not published to a Maven repository. Download `Hexalon.jar` from a
-[release](https://github.com/gamingto12/Hexalon/releases) and compile against it. **Use `compileOnly` /
-`provided`:** Hexalon is already on the server, so you must not shade it into your own jar.
-
-The jar bundles Discord4J and Reactor, so you do not need to declare them. You do need the Paper API, as for
-any Paper plugin.
+The API is published as `me.gamingto12:hexalon-api` to a Maven repository at `https://gamingto12.me/maven`.
+Use `compileOnly` / `provided`: Hexalon is already on the server, so you must not shade it into your own jar.
+The artifact brings Discord4J along as a transitive dependency, so you only declare Hexalon and the Paper API.
+Replace `1.3.0` with the [latest release](https://github.com/gamingto12/Hexalon/releases/latest). Only tagged
+releases are published.
 
 #### Gradle (Kotlin DSL)
-
-Put the jar in a `libs/` folder in your project:
 
 ```kotlin
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://gamingto12.me/maven")
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.2.build.+")
-    compileOnly(files("libs/Hexalon.jar"))
+    compileOnly("me.gamingto12:hexalon-api:1.3.0")
 }
 ```
 
@@ -136,29 +134,26 @@ dependencies {
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { url = 'https://gamingto12.me/maven' }
 }
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.2.build.+'
-    compileOnly files('libs/Hexalon.jar')
+    compileOnly 'me.gamingto12:hexalon-api:1.3.0'
 }
 ```
 
 #### Maven
-
-Install the jar into your local repository once (adjust the version to the release you downloaded):
-
-```
-mvn install:install-file -Dfile=Hexalon.jar -DgroupId=me.gamingto12 -DartifactId=hexalon -Dversion=1.3.0 -Dpackaging=jar
-```
-
-Then depend on it with `provided` scope:
 
 ```xml
 <repositories>
     <repository>
         <id>papermc</id>
         <url>https://repo.papermc.io/repository/maven-public/</url>
+    </repository>
+    <repository>
+        <id>gamingto12</id>
+        <url>https://gamingto12.me/maven</url>
     </repository>
 </repositories>
 
@@ -171,15 +166,14 @@ Then depend on it with `provided` scope:
     </dependency>
     <dependency>
         <groupId>me.gamingto12</groupId>
-        <artifactId>hexalon</artifactId>
+        <artifactId>hexalon-api</artifactId>
         <version>1.3.0</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
 ```
 
-If several developers or CI build your plugin, run the `install-file` command on each machine, or use a
-`system`-scoped dependency with a `<systemPath>` to a jar committed in your repository.
+Source jars are published alongside, so your IDE can show the API's documentation.
 
 ### Declaring the dependency in your plugin
 
@@ -327,8 +321,8 @@ git push origin v1.3.0
 ```
 
 `release.yml` checks that the tag is `vX.Y.Z` and on `main`, runs the tests, builds and signs the jar, creates the
-GitHub Release, and publishes the jar, signature and `hexalon` version file to the website, but only if the
-version is newer than what the site already has.
+GitHub Release, and publishes the jar, signature, `hexalon` version file and the `hexalon-api` Maven artifact
+(`gamingto12.me/maven`) to the website, but only if the version is newer than what the site already has.
 
 ## Compiling
 
