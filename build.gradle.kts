@@ -4,7 +4,6 @@ import java.util.Date
 
 plugins {
     id("java-library")
-    id("maven-publish")
     id("de.eldoria.plugin-yml.paper") version "0.9.0"
     id("com.gradleup.shadow") version "9.4.2"
 }
@@ -20,6 +19,8 @@ dependencies {
     compileOnly(libs.paper.api)
     compileOnly(libs.log4j.core)
 
+    // `api`: Discord4J types appear in Hexalon's public API (me.gamingto12.api), so plugins that
+    // compile against Hexalon need them on their classpath too.
     api(libs.discord4j.core)
     implementation(libs.bstats)
     compileOnly(libs.lombok)
@@ -40,7 +41,6 @@ paper {
     version = project.version.toString()
     main = "me.gamingto12.hexalon.Hexalon"
     load = BukkitPluginDescription.PluginLoadOrder.POSTWORLD
-    loader = "me.gamingto12.hexalon.HexalonLibraryManager"
     apiVersion = "26.2"
     author = "gamingto12"
     description = "Discord bridge plugin"
@@ -55,62 +55,6 @@ paper {
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
-}
-
-val apiJar by tasks.registering(Jar::class) {
-    description = "Jar containing only the public API (me.gamingto12.api)"
-    archiveBaseName.set("hexalon-api")
-    from(sourceSets.main.get().output) {
-        include("me/gamingto12/api/**")
-    }
-}
-
-val apiSourcesJar by tasks.registering(Jar::class) {
-    description = "Sources of the public API, so IDEs can show them"
-    archiveBaseName.set("hexalon-api")
-    archiveClassifier.set("sources")
-    from(sourceSets.main.get().allJava) {
-        include("me/gamingto12/api/**")
-    }
-}
-
-publishing {
-    publications {
-        create<MavenPublication>("api") {
-            artifactId = "hexalon-api"
-            artifact(apiJar)
-            artifact(apiSourcesJar)
-
-            pom {
-                name.set("Hexalon API")
-                description.set("Public API of the Hexalon Discord bridge for Paper")
-                url.set("https://github.com/gamingto12/Hexalon")
-                licenses {
-                    license {
-                        name.set("GNU General Public License v3.0")
-                        url.set("https://www.gnu.org/licenses/gpl-3.0.txt")
-                    }
-                }
-                // Discord4J types appear in the API, so consumers need it at compile time. Paper is deliberately
-                // not declared: every plugin project already has it.
-                withXml {
-                    val dependency = asNode().appendNode("dependencies").appendNode("dependency")
-                    dependency.appendNode("groupId", "com.discord4j")
-                    dependency.appendNode("artifactId", "discord4j-core")
-                    dependency.appendNode("version", libs.versions.discord4j.get())
-                    dependency.appendNode("scope", "compile")
-                }
-            }
-        }
-    }
-
-    repositories {
-        maven {
-            name = "website"
-            // Overridden in CI to point at the checked-out website repository.
-            url = uri(providers.gradleProperty("mavenRepoDir").orElse(layout.buildDirectory.dir("maven-repo").map { it.asFile.path }))
-        }
-    }
 }
 
 val buildNumberFile = layout.projectDirectory.file("build-number.properties").asFile

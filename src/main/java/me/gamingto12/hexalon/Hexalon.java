@@ -15,7 +15,7 @@ import me.gamingto12.api.HexalonApiProvider;
 import me.gamingto12.hexalon.bridge.DiscordChatRelay;
 import me.gamingto12.hexalon.bridge.GameChatRelay;
 import me.gamingto12.hexalon.bridge.GameEventRelay;
-import me.gamingto12.hexalon.bridge.MinecraftListener;
+import me.gamingto12.hexalon.minecraft.MinecraftListener;
 import me.gamingto12.hexalon.config.HexalonConfig;
 import me.gamingto12.hexalon.config.Settings;
 import me.gamingto12.hexalon.console.ConsoleBridge;

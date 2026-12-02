@@ -18,6 +18,6 @@ public @interface Subscribe
 {
     ListenerPriority priority() default ListenerPriority.NORMAL;
 
-    /** Skip this handler when the event has already been cancelled by an earlier listener. */
+    /** Skip this handler when the event has already been canceled by an earlier listener. */
     boolean ignoreCancelled() default false;
 }

@@ -96,8 +96,9 @@ public final class SlashCommandManager implements CommandRegistry {
         if (gateway == null)
             return;
 
-        List<ApplicationCommandRequest> requests = new ArrayList<>();
-        for (Entry entry : commands.values()) {
+        final List<ApplicationCommandRequest> requests = new ArrayList<>();
+        for (Entry entry : commands.values())
+        {
             ImmutableApplicationCommandRequest build = ApplicationCommandRequest.builder()
                     .name(entry.command().name().toLowerCase(Locale.ROOT))
                     .description(entry.command().description())

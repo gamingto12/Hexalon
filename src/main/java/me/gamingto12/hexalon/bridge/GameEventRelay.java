@@ -35,6 +35,7 @@ public final class GameEventRelay
     }
 
     @Subscribe
+    @SuppressWarnings("unused")
     public void onDiscordReady(DiscordReadyEvent event)
     {
         String chat = config.settings().chat().channel();
