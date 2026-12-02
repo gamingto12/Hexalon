@@ -1,13 +1,17 @@
 [versions]
 paper-api = "26.2.build.+"
-lombok = "1.18.46"
 log4j-core = "2.24.1"
-jda = "6.7.0"
+discord4j = "3.2.7"
 bstats = "3.2.1"
+junit = "5.11.4"
+lombok = "1.18.46"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 log4j-core = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4j-core" }
-jda = { module = "net.dv8tion:JDA", version.ref = "jda" }
+discord4j-core = { module = "com.discord4j:discord4j-core", version.ref = "discord4j" }
 bstats = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }

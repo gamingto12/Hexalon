@@ -1,0 +1,123 @@
+name: Release
+
+# Publishes a release when a version tag is pushed, e.g.:
+#   git tag v1.3.0 && git push origin v1.3.0
+# The tag is the source of truth for the version. Only releases reach the website and GitHub Releases,
+# so the in-game update checker announces releases, never individual commits. The API artifact for
+# other plugins (hexalon-api) goes to https://gamingto12.me/maven in the same step.
+#
+# Required repository secrets:
+#   UPDATE_SIGNING_KEY       Ed25519 private key from `java tools/UpdateKeys.java keygen`
+#   WEBSITE_PUBLISH_TOKEN    token with push access to gamingto12/gamingto12.github.io
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release-hexalon
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Hexalon
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate the tag
+        id: version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # The updater compares dotted numbers only, so pre-release suffixes are not allowed.
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "Tag '$GITHUB_REF_NAME' is not of the form v1.2.3" >&2
+            exit 1
+          fi
+          # Releases must come from main, never from an unmerged branch.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Tag '$GITHUB_REF_NAME' is not on main" >&2
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: ./gradlew --no-daemon clean test shadowJar -Pversion="$VERSION"
+
+      - name: Check the built version
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          built="$(unzip -p build/libs/Hexalon.jar paper-plugin.yml | sed -n "s/^version: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p")"
+          if [[ "$built" != "$VERSION" ]]; then
+            echo "Jar reports version '$built', expected '$VERSION'" >&2
+            exit 1
+          fi
+
+      - name: Sign the jar
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: java tools/UpdateKeys.java sign build/libs/Hexalon.jar build/libs/Hexalon.jar.sig
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            build/libs/Hexalon.jar build/libs/Hexalon.jar.sig \
+            --title "Hexalon $VERSION" --generate-notes --verify-tag
+
+      - name: Check out website
+        uses: actions/checkout@v4
+        with:
+          repository: gamingto12/gamingto12.github.io
+          token: ${{ secrets.WEBSITE_PUBLISH_TOKEN }}
+          path: website
+
+      - name: Publish release to website
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          # Never move the website backwards (e.g. when an old tag is pushed late).
+          current="$(tr -d '[:space:]' < website/hexalon 2>/dev/null || true)"
+          if [[ -n "$current" ]]; then
+            newest="$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)"
+            if [[ "$newest" != "$VERSION" || "$current" == "$VERSION" ]]; then
+              echo "Website already has $current; not publishing $VERSION" >&2
+              exit 0
+            fi
+          fi
+
+          cp build/libs/Hexalon.jar website/Hexalon.jar
+          cp build/libs/Hexalon.jar.sig website/Hexalon.jar.sig
+
+          # Maven repository for plugins that use the API: https://gamingto12.me/maven
+          ./gradlew --no-daemon publishApiPublicationToWebsiteRepository \
+            -Pversion="$VERSION" -PmavenRepoDir="$GITHUB_WORKSPACE/website/maven"
+
+          printf '%s\n' "$VERSION" > website/hexalon
+          git -C website config user.name 'github-actions[bot]'
+          git -C website config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C website add Hexalon.jar Hexalon.jar.sig hexalon maven
+          git -C website commit -m "Release Hexalon ${VERSION}"
+          git -C website push
