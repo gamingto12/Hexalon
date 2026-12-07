@@ -1,83 +1,76 @@
 package me.gamingto12.hexalon.minecraft;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 import org.bukkit.command.CommandSender;
-import org.jspecify.annotations.NonNull;
 
-import io.papermc.paper.command.brigadier.BasicCommand;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import me.gamingto12.api.HexalonApi;
-import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.api.BuildInfo;
+import me.gamingto12.api.HexalonApi;
+import me.gamingto12.api.minecraft.command.annotation.CommandParameters;
+import me.gamingto12.hexalon.Hexalon;
 import me.gamingto12.hexalon.util.Text;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-/** The {@code /hexalon} command. */
-public final class HexalonCommand implements BasicCommand
+/** The {@code /hexalon} command, built on the same {@link HexalonCommand} API that other plugins can use. */
+@CommandParameters(name = "hexalon", description = "Hexalon plugin commands", usage = "/<command> [help|invite|status|reload|broadcast]")
+public final class HexalonCommand extends me.gamingto12.api.minecraft.command.HexalonCommand
 {
     private static final String ADMIN_PERMISSION = "hexalon.admin";
-    private static final List<String> PUBLIC_SUBCOMMANDS = List.of("help", "invite");
-    private static final List<String> ADMIN_SUBCOMMANDS = List.of("help", "invite", "status", "reload", "broadcast");
 
-    private final Hexalon plugin;
+    private final Hexalon hexalon;
     private final HexalonApi api;
     private final BuildInfo build;
 
-    public HexalonCommand(Hexalon plugin, HexalonApi api, BuildInfo build)
+    public HexalonCommand(Hexalon hexalon, HexalonApi api, BuildInfo build)
     {
-        this.plugin = plugin;
+        super(hexalon);
+        this.hexalon = hexalon;
         this.api = api;
         this.build = build;
     }
 
+    /** Everyone may use /hexalon; the admin sub-commands check their own permission. */
     @Override
-    public void execute(CommandSourceStack source, String[] args)
+    public boolean canUse(CommandSender sender)
     {
-        CommandSender sender = source.getSender();
-        if (args.length == 0)
-        {
-            showInfo(sender);
-            return;
-        }
-
-        switch (args[0].toLowerCase(Locale.ROOT))
-        {
-            case "help" -> sendHelp(sender);
-            case "invite" -> sender.sendMessage(Text.mm("<gray>Discord invite <dark_gray>» <white><invite></white>",
-                    Placeholder.unparsed("invite", invite())));
-            case "status" -> adminOnly(sender, () -> showStatus(sender));
-            case "reload" -> adminOnly(sender, () -> reload(sender));
-            case "broadcast", "bcast", "bc" -> adminOnly(sender, () -> broadcast(sender, args));
-            default -> sender.sendMessage(Text.mm("<red>Unknown subcommand. Use <white>/hexalon help</white>."));
-        }
+        return true;
     }
 
     @Override
-    public @NonNull List<String> suggest(@NonNull CommandSourceStack source, String[] args)
+    public void build(LiteralArgumentBuilder<CommandSourceStack> root)
     {
-        if (args.length != 1)
-            return List.of();
+        root.executes(executes(ctx -> showInfo(sender(ctx))));
+        root.then(literal("help").executes(executes(ctx -> sendHelp(sender(ctx)))));
+        root.then(literal("invite").executes(executes(ctx -> sender(ctx).sendMessage(
+                Text.mm("<gray>Discord invite <dark_gray>» <white><invite></white>",
+                        Placeholder.unparsed("invite", invite()))))));
 
-        List<String> options = source.getSender().hasPermission(ADMIN_PERMISSION)
-                ? ADMIN_SUBCOMMANDS : PUBLIC_SUBCOMMANDS;
-        String input = args[0].toLowerCase(Locale.ROOT);
-        return options.stream().filter(option -> option.startsWith(input)).toList();
+        root.then(admin(literal("status")).executes(executes(ctx -> showStatus(sender(ctx)))));
+        root.then(admin(literal("reload")).executes(executes(ctx -> reload(sender(ctx)))));
+
+        for (String name : List.of("broadcast", "bcast", "bc"))
+        {
+            root.then(admin(literal(name))
+                    .executes(executes(ctx -> sender(ctx).sendMessage(
+                            Text.mm("<red>Usage: <white>/hexalon broadcast \\<message>"))))
+                    .then(argument("message", StringArgumentType.greedyString())
+                            .executes(executes(ctx -> broadcastToDiscord(sender(ctx),
+                                    StringArgumentType.getString(ctx, "message"))))));
+        }
     }
 
-    private void adminOnly(CommandSender sender, Runnable action)
+    private static LiteralArgumentBuilder<CommandSourceStack> admin(LiteralArgumentBuilder<CommandSourceStack> node)
     {
-        if (sender.hasPermission(ADMIN_PERMISSION))
-            action.run();
-        else
-            sender.sendMessage(Text.mm("<red>You do not have permission to execute this command."));
+        return node.requires(source -> source.getSender().hasPermission(ADMIN_PERMISSION));
     }
 
     private String invite()
     {
-        String invite = plugin.settings().discord().invite();
+        String invite = hexalon.settings().discord().invite();
         return invite.isEmpty() ? "Not configured" : invite;
     }
 
@@ -106,7 +99,7 @@ public final class HexalonCommand implements BasicCommand
 
     private void showStatus(CommandSender sender)
     {
-        String chat = plugin.settings().chat().channel();
+        String chat = hexalon.settings().chat().channel();
         sender.sendMessage(Text.mm("<gray>Discord: <status>",
                 Placeholder.parsed("status", api.isConnected() ? "<green>connected" : "<red>not connected")));
         sender.sendMessage(Text.mm("<gray>Chat channel <white><name></white>: <state>",
@@ -120,27 +113,21 @@ public final class HexalonCommand implements BasicCommand
 
     private void reload(CommandSender sender)
     {
-        plugin.reloadAll();
+        hexalon.reloadAll();
         sender.sendMessage(Text.mm("<green>Configuration reloaded."));
     }
 
-    private void broadcast(CommandSender sender, String[] args)
+    private void broadcastToDiscord(CommandSender sender, String message)
     {
-        if (args.length < 2)
-        {
-            sender.sendMessage(Text.mm("<red>Usage: <white>/hexalon broadcast \\<message>"));
-            return;
-        }
-        String channel = plugin.settings().chat().channel();
+        String channel = hexalon.settings().chat().channel();
         if (api.channels().id(channel).isEmpty())
         {
             sender.sendMessage(Text.mm("<red>Discord chat channel is unavailable."));
             return;
         }
 
-        String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
         api.channels().send(channel, message).subscribe(null,
-                error -> plugin.getSLF4JLogger().warn("Could not broadcast to Discord", error));
+                error -> hexalon.getSLF4JLogger().warn("Could not broadcast to Discord", error));
         sender.sendMessage(Text.mm("<green>Message sent to Discord."));
     }
 }

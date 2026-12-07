@@ -4,6 +4,8 @@ import java.io.File;
 import java.time.Instant;
 
 import me.gamingto12.api.HexalonApi;
+import me.gamingto12.api.minecraft.command.CommandLoader;
+import me.gamingto12.api.minecraft.listener.ListenerLoader;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -92,12 +94,10 @@ public final class Hexalon extends JavaPlugin implements Listener
             api.commands().register(this, new UptimeCommand(Instant.now()));
 
             final GameChatRelay chat = new GameChatRelay(getSLF4JLogger(), config, api);
-            getServer().getPluginManager().registerEvents(new MinecraftListener(chat, gameEvents), this);
+            new ListenerLoader(this).add(new MinecraftListener(this, chat, gameEvents)).loadListeners();
             getServer().getPluginManager().registerEvents(this, this);
 
-            getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
-                    event.registrar().register("hexalon", "Hexalon plugin commands",
-                            new HexalonCommand(this, api, build)));
+            new CommandLoader(this).add(new HexalonCommand(this, api, build)).registerOn();
 
             discord.start();
 
@@ -123,6 +123,7 @@ public final class Hexalon extends JavaPlugin implements Listener
             discord.stop(); // also stops the console bridge via DiscordShutdownEvent
         if (webhooks != null)
             webhooks.close();
+        new ListenerLoader(this).unloadListeners();
     }
 
     /** Re-reads {@code config.yml}. Reconnects to Discord only if the bot token changed. */

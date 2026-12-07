@@ -324,6 +324,76 @@ git push origin v1.3.0
 GitHub Release, and publishes the jar, signature, `hexalon` version file and the `hexalon-api` Maven artifact
 (`gamingto12.me/maven`) to the website, but only if the version is newer than what the site already has.
 
+### Minecraft helpers: commands and listeners
+
+The API is not limited to Discord. `me.gamingto12.api.minecraft` has base classes for Paper commands and
+listeners that work in any plugin, with or without a Discord connection. Hexalon's own `/hexalon` command and
+event listener are built on them.
+
+#### Commands
+
+Write a command by extending `HexalonCommand` and annotating it with `@CommandParameters`. `build` describes the
+Brigadier argument tree; `executes(...)` adds the permission re-check and error handling.
+
+```java
+@CommandParameters(name = "heal", description = "Heal a player", usage = "/<command> <player>", aliases = {"h"})
+public class HealCommand extends HexalonCommand 
+{
+    @Override
+    public void build(LiteralArgumentBuilder<CommandSourceStack> root) 
+    {
+        root.then(argument("target", ArgumentTypes.player())
+                .executes(executes(ctx -> 
+                {
+                    final Player target = player(ctx, "target");
+                    target.setHealth(20);
+                    msg(sender(ctx), "<green>Healed <name>.", Placeholder.unparsed("name", target.getName()));
+                })));
+    }
+}
+```
+
+The permission is `<plugin name>.command.<command name>` (here `myplugin.command.heal`) unless you set
+`permission` in the annotation. Override `canUse(sender)` for a command everyone may use, and guard its
+sub-commands with `requires(...)`.
+
+Register commands in `onEnable` with a `CommandLoader`:
+
+```java
+// find every HexalonCommand in a package of your plugin
+new CommandLoader(this, "com.example.myplugin.commands").registerOn();
+
+// or list them yourself, for commands that need constructor arguments
+new CommandLoader(this).add(new ReloadCommand(this, config)).registerOn();
+```
+
+Found commands are created with a `(Plugin)` constructor if they have one, otherwise a no-argument one. A
+command that fails to load is logged and skipped. `HexalonCommand` finds its plugin from its own class loader, so
+`protected final Plugin plugin` is available without any constructor code.
+
+#### Listeners
+
+```java
+public class JoinListener extends HexalonListener 
+{
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) 
+    {
+        event.joinMessage(mmDeserialize("<green>Welcome, <name>!",
+                Placeholder.unparsed("name", event.getPlayer().getName())));
+    }
+}
+
+// onEnable
+listeners = new ListenerLoader(this, "com.example.myplugin.listeners");
+listeners.loadListeners();
+// onDisable
+listeners.unloadListeners();
+```
+
+A `HexalonListener` does nothing until it is registered, either by a `ListenerLoader` or by calling `register()`
+yourself. It provides `plugin`, `mmDeserialize(...)` and `runSync(...)`, which runs a task on the server thread.
+
 ## Compiling
 
 You need JDK 25. Run `gradlew.bat clean build` on Windows or `./gradlew clean build` on macOS/Linux. The plugin
