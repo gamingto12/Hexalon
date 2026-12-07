@@ -173,6 +173,7 @@ tasks {
         exclude("META-INF/maven/**", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES")
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
         exclude("META-INF/versions/*/module-info.class", "module-info.class")
+        exclude("natives/**")
     }
 
     assemble {

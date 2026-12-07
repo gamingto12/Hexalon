@@ -3,8 +3,9 @@ name: Release
 # Publishes a release when a version tag is pushed, e.g.:
 #   git tag v1.3.0 && git push origin v1.3.0
 # The tag is the source of truth for the version. Only releases reach the website and GitHub Releases,
-# so the in-game update checker announces releases, never individual commits. The API artifact for
-# other plugins (hexalon-api) goes to https://gamingto12.me/maven in the same step.
+# so the in-game update checker announces releases, never individual commits. The version file and the
+# API artifact for other plugins (hexalon-api, https://gamingto12.me/maven) go to the website in the same step;
+# the jar stays on GitHub Releases and the website redirects to it.
 #
 # Required repository secrets:
 #   UPDATE_SIGNING_KEY       Ed25519 private key from `java tools/UpdateKeys.java keygen`
@@ -113,8 +114,9 @@ jobs:
             fi
           fi
 
-          cp build/libs/Hexalon.jar website/Hexalon.jar
-          cp build/libs/Hexalon.jar.sig website/Hexalon.jar.sig
+          # The jar itself is not stored on the website (Cloudflare limits assets to 25 MiB). The site's
+          #  /Hexalon.jar and /Hexalon.jar.sig redirect to this release on GitHub; see worker.js.
+          git -C website rm -q -f --ignore-unmatch Hexalon.jar Hexalon.jar.sig
 
           # Maven repository for plugins that use the API: https://gamingto12.me/maven
           ./gradlew --no-daemon publishApiPublicationToWebsiteRepository \
@@ -123,6 +125,6 @@ jobs:
           printf '%s\n' "$VERSION" > website/hexalon
           git -C website config user.name 'github-actions[bot]'
           git -C website config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C website add Hexalon.jar Hexalon.jar.sig hexalon maven
+          git -C website add hexalon maven
           git -C website commit -m "Release Hexalon ${VERSION}"
           git -C website push
