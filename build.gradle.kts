@@ -174,6 +174,8 @@ tasks {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
         exclude("META-INF/versions/*/module-info.class", "module-info.class")
         exclude("natives/**")
+        // Voice-only: Discord4J's voice support (encryption and DAVE) uses Tink and protobuf. Hexalon never joins voice.
+        exclude("com/google/crypto/**", "com/google/protobuf/**", "google/protobuf/**")
     }
 
     assemble {
