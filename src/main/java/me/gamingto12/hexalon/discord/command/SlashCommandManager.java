@@ -25,9 +25,9 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 
 /** {@link CommandRegistry} that registers commands with Discord and dispatches interactions. */
-public final class SlashCommandManager implements CommandRegistry {
-    private record Entry(Plugin owner, SlashCommand command) {
-    }
+public final class SlashCommandManager implements CommandRegistry
+{
+    private record Entry(Plugin owner, SlashCommand command) {}
 
     private static final Pattern VALID_NAME = Pattern.compile("^[-_\\p{L}\\p{N}]{1,32}$");
     private static final long SYNC_DELAY_TICKS = 20L;
@@ -40,7 +40,8 @@ public final class SlashCommandManager implements CommandRegistry {
     private final Map<String, Entry> commands = new ConcurrentHashMap<>();
     private final AtomicBoolean syncQueued = new AtomicBoolean();
 
-    public SlashCommandManager(Plugin plugin, HexalonConfig config, DiscordService discord, Scheduler serverThread) {
+    public SlashCommandManager(Plugin plugin, HexalonConfig config, DiscordService discord, Scheduler serverThread)
+    {
         this.plugin = plugin;
         this.logger = plugin.getSLF4JLogger();
         this.config = config;
@@ -49,7 +50,8 @@ public final class SlashCommandManager implements CommandRegistry {
     }
 
     @Override
-    public void register(Plugin owner, SlashCommand command) {
+    public void register(Plugin owner, SlashCommand command)
+    {
         String name = command.name().toLowerCase(Locale.ROOT);
         if (!VALID_NAME.matcher(name).matches())
             throw new IllegalArgumentException("Invalid slash command name '" + command.name()
@@ -60,24 +62,28 @@ public final class SlashCommandManager implements CommandRegistry {
     }
 
     @Override
-    public void unregister(SlashCommand command) {
+    public void unregister(SlashCommand command)
+    {
         if (commands.values().removeIf(entry -> entry.command() == command))
             sync();
     }
 
     @Override
-    public void unregisterAll(Plugin owner) {
+    public void unregisterAll(Plugin owner)
+    {
         if (commands.values().removeIf(entry -> entry.owner() == owner))
             sync();
     }
 
     @Override
-    public Collection<SlashCommand> commands() {
+    public Collection<SlashCommand> commands()
+    {
         return commands.values().stream().map(Entry::command).toList();
     }
 
     @Override
-    public void sync() {
+    public void sync()
+    {
         if (!discord.isConnected() || !plugin.isEnabled() || !syncQueued.compareAndSet(false, true))
             return;
         // Debounced: several registrations in a row result in a single request to Discord.
@@ -85,12 +91,14 @@ public final class SlashCommandManager implements CommandRegistry {
     }
 
     @Subscribe
-    public void onReady(DiscordReadyEvent event) {
+    public void onReady(DiscordReadyEvent event)
+    {
         event.getClient().on(ChatInputInteractionEvent.class, this::handle).subscribe();
         sync();
     }
 
-    private void pushToDiscord() {
+    private void pushToDiscord()
+    {
         syncQueued.set(false);
         GatewayDiscordClient gateway = discord.client().orElse(null);
         if (gateway == null)
@@ -109,7 +117,8 @@ public final class SlashCommandManager implements CommandRegistry {
 
         String guildId = config.settings().discord().guildId();
         long guild = 0;
-        if (!guildId.isBlank()) {
+        if (!guildId.isBlank())
+        {
             try {
                 guild = Long.parseLong(guildId);
             } catch (NumberFormatException error) {
@@ -132,13 +141,15 @@ public final class SlashCommandManager implements CommandRegistry {
                         error -> logger.error("Could not register slash commands.", error));
     }
 
-    private Mono<Void> handle(ChatInputInteractionEvent event) {
+    private Mono<Void> handle(ChatInputInteractionEvent event)
+    {
         Entry entry = commands.get(event.getCommandName().toLowerCase(Locale.ROOT));
         if (entry == null)
             return Mono.empty();
 
         SlashCommand command = entry.command();
-        if (command.adminOnly() && !hasAdminAccess(event)) {
+        if (command.adminOnly() && !hasAdminAccess(event))
+        {
             return event.reply()
                     .withEmbeds(Embeds.error("Permission denied", "You do not have permission to use this command."))
                     .withEphemeral(true);
@@ -148,7 +159,8 @@ public final class SlashCommandManager implements CommandRegistry {
         if (command.runsOnServerThread())
             run = run.subscribeOn(serverThread);
 
-        return run.onErrorResume(error -> {
+        return run.onErrorResume(error ->
+        {
             logger.error("Error while executing slash command '{}'", command.name(), error);
             var failure = Embeds.error("Command failed", "An unexpected error occurred while running that command.");
             // If the command already replied or deferred, reply() fails and a follow-up is sent instead.
@@ -158,7 +170,8 @@ public final class SlashCommandManager implements CommandRegistry {
         });
     }
 
-    private boolean hasAdminAccess(ChatInputInteractionEvent event) {
+    private boolean hasAdminAccess(ChatInputInteractionEvent event)
+    {
         List<String> adminRoleIds = config.settings().discord().adminRoleIds();
         if (adminRoleIds.isEmpty())
             return false;

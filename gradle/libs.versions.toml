@@ -1,7 +1,7 @@
 [versions]
 paper-api = "26.2.build.+"
 log4j-core = "2.24.1"
-discord4j = "3.2.7"
+discord4j = "3.3.3"
 bstats = "3.2.1"
 junit = "5.11.4"
 lombok = "1.18.46"

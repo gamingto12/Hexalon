@@ -14,10 +14,6 @@ public final class Embeds
     public static final int INFO = 0x3B82F6;
     public static final int PURPLE = 0x7C3AED;
 
-    private Embeds()
-    {
-    }
-
     public static EmbedCreateSpec of(String title, String description, int color)
     {
         return EmbedCreateSpec.builder()

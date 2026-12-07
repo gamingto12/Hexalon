@@ -21,7 +21,8 @@ import me.gamingto12.hexalon.config.HexalonConfig;
 import reactor.core.Disposable;
 
 /** Owns the Discord4J connection: login, presence and logout. */
-public final class DiscordService {
+public final class DiscordService
+{
     private static final Duration LOGOUT_TIMEOUT = Duration.ofSeconds(10);
 
     // MESSAGE_CONTENT is privileged: enable it for the bot in the Discord developer portal.
@@ -37,34 +38,40 @@ public final class DiscordService {
     private volatile GatewayDiscordClient client;
     private Disposable pendingLogin; // guarded by this
 
-    public DiscordService(Plugin plugin, HexalonConfig config, EventBus events) {
+    public DiscordService(Plugin plugin, HexalonConfig config, EventBus events)
+    {
         this.logger = plugin.getSLF4JLogger();
         this.config = config;
         this.events = events;
         this.channels = new ChannelRegistry(config, this::client);
     }
 
-    public DiscordChannels channels() {
+    public DiscordChannels channels()
+    {
         return channels;
     }
 
-    public Optional<GatewayDiscordClient> client() {
+    public Optional<GatewayDiscordClient> client()
+    {
         return Optional.ofNullable(client);
     }
 
-    public boolean isConnected() {
+    public boolean isConnected()
+    {
         return client != null;
     }
 
     /**
      * Starts logging in without blocking. Does nothing if already connected or connecting.
      */
-    public synchronized void start() {
+    public synchronized void start()
+    {
         if (client != null || pendingLogin != null)
             return;
 
         String token = config.settings().discord().token();
-        if (token.isBlank()) {
+        if (token.isBlank())
+        {
             logger.warn("discord.token is not set in config.yml; the Discord bridge is disabled.");
             return;
         }
@@ -78,8 +85,10 @@ public final class DiscordService {
                 .subscribe(this::onLoggedIn, this::onLoginFailed);
     }
 
-    private void onLoggedIn(GatewayDiscordClient gateway) {
-        synchronized (this) {
+    private void onLoggedIn(GatewayDiscordClient gateway)
+    {
+        synchronized (this)
+        {
             pendingLogin = null;
             client = gateway;
         }
@@ -88,16 +97,20 @@ public final class DiscordService {
         events.call(new DiscordReadyEvent(gateway));
     }
 
-    private synchronized void onLoginFailed(Throwable error) {
+    private synchronized void onLoginFailed(Throwable error)
+    {
         pendingLogin = null;
         logger.error("Could not log in to Discord. Check discord.token and the server's network access.", error);
     }
 
     /** Logs out, waiting briefly for the connection to close. Safe to call when not connected. */
-    public void stop() {
+    public void stop()
+    {
         GatewayDiscordClient gateway;
-        synchronized (this) {
-            if (pendingLogin != null) {
+        synchronized (this)
+        {
+            if (pendingLogin != null)
+            {
                 pendingLogin.dispose();
                 pendingLogin = null;
             }
@@ -107,23 +120,28 @@ public final class DiscordService {
         if (gateway == null)
             return;
 
-        try {
+        try
+        {
             events.call(new DiscordShutdownEvent(gateway));
             gateway.logout().block(LOGOUT_TIMEOUT);
-        } catch (RuntimeException error) {
+        }
+        catch (RuntimeException error)
+        {
             logger.warn("Discord did not shut down cleanly.", error);
         }
     }
 
     /** Applies the configured activity to the running bot. */
-    public void refreshPresence() {
+    public void refreshPresence()
+    {
         GatewayDiscordClient gateway = client;
         if (gateway != null)
             gateway.updatePresence(presence()).subscribe(null,
                     error -> logger.warn("Could not update the bot's activity.", error));
     }
 
-    private ClientPresence presence() {
+    private ClientPresence presence()
+    {
         String activity = config.settings().discord().activity();
         return activity.isBlank()
                 ? ClientPresence.online()

@@ -7,11 +7,6 @@ import java.util.regex.Pattern;
 public final class Versions
 {
     private static final Pattern DOTTED_NUMBER = Pattern.compile("\\d+(?:\\.\\d+)*");
-
-    private Versions()
-    {
-    }
-
     public static boolean isDotted(String version)
     {
         return DOTTED_NUMBER.matcher(version).matches();

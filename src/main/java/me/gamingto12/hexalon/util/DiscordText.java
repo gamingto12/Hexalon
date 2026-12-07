@@ -15,10 +15,6 @@ public final class DiscordText
     private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}+");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
-    private DiscordText()
-    {
-    }
-
     /** Escapes Discord Markdown characters so player text is displayed literally. */
     public static String escapeMarkdown(String text)
     {

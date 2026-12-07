@@ -10,10 +10,6 @@ public final class Text
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     private static final PlainTextComponentSerializer PLAIN_TEXT = PlainTextComponentSerializer.plainText();
 
-    private Text()
-    {
-    }
-
     public static Component mm(String format, TagResolver... resolvers)
     {
         return MINI_MESSAGE.deserialize(format, resolvers);

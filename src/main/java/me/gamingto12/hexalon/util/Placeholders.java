@@ -4,14 +4,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Replaces {@code {name}} tokens in config templates. */
+/** Replaces {@code {placeholder}} tokens in config templates. */
 public final class Placeholders
 {
     private static final Pattern TOKEN = Pattern.compile("\\{([A-Za-z0-9_-]+)}");
-
-    private Placeholders()
-    {
-    }
 
     /**
      * Single-pass replacement: values are never re-scanned, so a value that itself contains

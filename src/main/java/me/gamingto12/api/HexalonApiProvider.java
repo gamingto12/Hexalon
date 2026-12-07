@@ -1,7 +1,8 @@
 package me.gamingto12.api;
 
 /**
- * Holds the active {@link HexalonApi}. Use {@link HexalonApi#get()} instead of this class.
+ * Holds the active {@link HexalonApi}.
+ * Use {@link HexalonApi#get()} instead of this class.
  */
 public final class HexalonApiProvider
 {

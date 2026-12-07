@@ -3,7 +3,7 @@
 #
 # Formats shown in Minecraft use Adventure's MiniMessage text formatting. To learn more and to test
 #   formatted text, visit https://webui.advntr.dev/
-# Formats sent to Discord use Discord markdown and {placeholders}.
+# Formats sent to Discord use Discord Markdown and {placeholders}.
 #
 # After editing, run /hexalon reload. Only a changed bot token causes a reconnect.
 #

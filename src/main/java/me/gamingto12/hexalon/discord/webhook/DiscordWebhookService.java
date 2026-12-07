@@ -43,7 +43,8 @@ import me.gamingto12.hexalon.util.Placeholders;
  * order and lets this class honour rate limits itself. The webhook for a channel is either the
  * configured {@code chat.webhook.url} or one found or created with the bot token and then cached.
  */
-public final class DiscordWebhookService implements WebhookService, AutoCloseable {
+public final class DiscordWebhookService implements WebhookService, AutoCloseable
+{
     private static final String API = "https://discord.com/api/v10";
     private static final Pattern WEBHOOK_URL = Pattern.compile(
             "^https://(?:[a-z]+\\.)?discord(?:app)?\\.com/api/(?:v\\d+/)?webhooks/\\d+/[\\w-]+/?$");
@@ -63,13 +64,15 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
     private final Map<String, URI> resolved = new HashMap<>();
     private volatile boolean cacheCleared;
 
-    public DiscordWebhookService(HexalonConfig config, DiscordChannels channels) {
+    public DiscordWebhookService(HexalonConfig config, DiscordChannels channels)
+    {
         this.config = config;
         this.channels = channels;
     }
 
     @Override
-    public boolean isEnabled() {
+    public boolean isEnabled()
+    {
         return config.settings().chat().webhook().enabled();
     }
 
@@ -80,7 +83,8 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
     }
 
     /** Builds the webhook identity (username and avatar) for a player from the configuration. */
-    WebhookMessage identityFor(Player player, String content) {
+    WebhookMessage identityFor(Player player, String content)
+    {
         Settings.Chat chat = config.settings().chat();
         PlayerNames names = PlayerNames.of(player);
 
@@ -99,44 +103,58 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
     }
 
     @Override
-    public CompletableFuture<Void> send(String channel, WebhookMessage message) {
+    public CompletableFuture<Void> send(String channel, WebhookMessage message)
+    {
         String channelName = channel.toLowerCase(Locale.ROOT);
-        try {
-            return CompletableFuture.runAsync(() -> {
-                try {
+        try
+        {
+            return CompletableFuture.runAsync(() ->
+            {
+                try
+                {
                     deliver(channelName, message);
-                } catch (IOException error) {
+                }
+                catch (IOException error)
+                {
                     throw new CompletionException(error);
-                } catch (InterruptedException error) {
+                }
+                catch (InterruptedException error)
+                {
                     Thread.currentThread().interrupt();
                     throw new CompletionException(error);
                 }
             }, worker);
-        } catch (RejectedExecutionException error) {
+        }
+        catch (RejectedExecutionException error)
+        {
             return CompletableFuture.failedFuture(error);
         }
     }
 
     /** Forgets cached webhooks so the next message re-reads the configuration. */
-    public void invalidateCache() {
+    public void invalidateCache()
+    {
         cacheCleared = true;
     }
 
     @Override
-    public void close() {
+    public void close()
+    {
         worker.shutdownNow();
     }
 
     // ---- worker-thread internals ------------------------------------------------------------
 
     private void deliver(String channel, WebhookMessage message) throws IOException, InterruptedException {
-        if (cacheCleared) {
+        if (cacheCleared)
+        {
             resolved.clear();
             cacheCleared = false;
         }
 
         URI webhook = resolved.get(channel);
-        if (webhook == null) {
+        if (webhook == null)
+        {
             webhook = resolveWebhook(channel);
             resolved.put(channel, webhook);
         }
@@ -165,10 +183,12 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
                 + DiscordText.truncate(response.body(), 200));
     }
 
-    private URI resolveWebhook(String channel) throws IOException, InterruptedException {
+    private URI resolveWebhook(String channel) throws IOException, InterruptedException
+    {
         Settings settings = config.settings();
         String configured = settings.chat().webhook().url();
-        if (!configured.isBlank() && channel.equals(settings.chat().channel())) {
+        if (!configured.isBlank() && channel.equals(settings.chat().channel()))
+        {
             if (!WEBHOOK_URL.matcher(configured).matches())
                 throw new IOException("chat.webhook.url is not a valid Discord webhook URL");
             return URI.create(configured.replaceAll("/$", ""));
@@ -180,14 +200,16 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
         return findOrCreateWebhook(channelId.get().asString(), settings.chat().webhook().name());
     }
 
-    private URI findOrCreateWebhook(String channelId, String name) throws IOException, InterruptedException {
+    private URI findOrCreateWebhook(String channelId, String name) throws IOException, InterruptedException
+    {
         HttpResponse<String> list = execute(botRequest("/channels/" + channelId + "/webhooks").GET());
         if (list.statusCode() == 403)
             throw missingPermission(channelId);
         if (list.statusCode() != 200)
             throw new IOException("Could not list webhooks (HTTP " + list.statusCode() + ")");
 
-        for (JsonElement element : JsonParser.parseString(list.body()).getAsJsonArray()) {
+        for (JsonElement element : JsonParser.parseString(list.body()).getAsJsonArray())
+        {
             JsonObject webhook = element.getAsJsonObject();
             boolean usable = webhook.has("token") && !webhook.get("token").isJsonNull();
             boolean named = webhook.has("name") && !webhook.get("name").isJsonNull()
@@ -208,17 +230,20 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
         return webhookUri(JsonParser.parseString(created.body()).getAsJsonObject());
     }
 
-    private static IOException missingPermission(String channelId) {
+    private static IOException missingPermission(String channelId)
+    {
         return new IOException("The bot needs the 'Manage Webhooks' permission in channel " + channelId
                 + " (or set chat.webhook.url)");
     }
 
-    private static URI webhookUri(JsonObject webhook) {
+    private static URI webhookUri(JsonObject webhook)
+    {
         return URI.create(API + "/webhooks/" + webhook.get("id").getAsString()
                 + "/" + webhook.get("token").getAsString());
     }
 
-    private HttpRequest.Builder botRequest(String path) {
+    private HttpRequest.Builder botRequest(String path)
+    {
         return HttpRequest.newBuilder(URI.create(API + path))
                 .timeout(Duration.ofSeconds(15))
                 .header("Authorization", "Bot " + config.settings().discord().token())
@@ -226,9 +251,11 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
     }
 
     /** Sends the request, waiting out Discord rate limits (HTTP 429) a few times before giving up. */
-    private HttpResponse<String> execute(HttpRequest.Builder builder) throws IOException, InterruptedException {
+    private HttpResponse<String> execute(HttpRequest.Builder builder) throws IOException, InterruptedException
+    {
         HttpRequest request = builder.build();
-        for (int attempt = 0; ; attempt++) {
+        for (int attempt = 0; ; attempt++)
+        {
             HttpResponse<String> response = http.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 429 || attempt >= MAX_RATE_LIMIT_RETRIES)
@@ -237,13 +264,17 @@ public final class DiscordWebhookService implements WebhookService, AutoCloseabl
         }
     }
 
-    private static long retryDelayMillis(HttpResponse<String> response) {
+    private static long retryDelayMillis(HttpResponse<String> response)
+    {
         double seconds = 1.0;
-        try {
+        try
+        {
             JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
             if (body.has("retry_after"))
                 seconds = body.get("retry_after").getAsDouble();
-        } catch (RuntimeException ignored) {
+        }
+        catch (RuntimeException ignored)
+        {
             // fall back to one second
         }
         return Math.min(MAX_RETRY_DELAY_MILLIS, (long) (seconds * 1000) + 50);
