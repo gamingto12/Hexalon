@@ -19,6 +19,8 @@ final class ConsoleLogForwarder
     private static final int MAX_DISCORD_CONTENT_LENGTH = 1900;
     private static final int MAX_BATCH_LINES = 12;
     private static final long POLL_INTERVAL_MILLIS = 300;
+    private static final long STOP_GRACE_MILLIS = 3000;
+    private static final long STOP_INTERRUPT_MILLIS = 1000;
 
     private final Consumer<String> sender;
     private final ArrayBlockingQueue<String> lines = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
@@ -51,10 +53,16 @@ final class ConsoleLogForwarder
         if (worker == null)
             return;
 
-        worker.interrupt();
+        // Let the worker drain what is queued and send the last batch (which usually holds the plugin's own
+        //  shutdown messages). Only interrupt it if a send is stuck.
         try
         {
-            worker.join(3000);
+            worker.join(STOP_GRACE_MILLIS);
+            if (worker.isAlive())
+            {
+                worker.interrupt();
+                worker.join(STOP_INTERRUPT_MILLIS);
+            }
         }
         catch (InterruptedException error)
         {
@@ -137,7 +145,25 @@ final class ConsoleLogForwarder
         }
         catch (RuntimeException error)
         {
+            if (causedByInterrupt(error))
+            {
+                // Shutting down while a send was in flight; not worth a stack trace.
+                Thread.currentThread().interrupt();
+                LOGGER.debug("Console forwarding was interrupted during shutdown");
+                return;
+            }
             LOGGER.warn("Discord rejected a console log message", error);
         }
+    }
+
+    /** Reactor wraps an interrupted {@code block()} in a RuntimeException, so look through the causes. */
+    private static boolean causedByInterrupt(Throwable error)
+    {
+        for (Throwable cause = error; cause != null; cause = cause.getCause())
+        {
+            if (cause instanceof InterruptedException)
+                return true;
+        }
+        return false;
     }
 }
