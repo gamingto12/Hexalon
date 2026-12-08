@@ -360,7 +360,7 @@ sub-commands with `requires(...)`.
 Register commands in `onEnable` with a `CommandLoader`:
 
 ```java
-// find every KoolCommand in a package of your plugin
+// find every HexalonCommand in a package of your plugin
 new CommandLoader(this, "com.example.myplugin.commands").registerOn();
 
 // or list them yourself, for commands that need constructor arguments
