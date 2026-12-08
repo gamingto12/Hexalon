@@ -3,6 +3,7 @@ package me.gamingto12.api.minecraft.command;
 import java.util.List;
 import java.util.Locale;
 
+import me.gamingto12.api.HexalonApi;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -52,6 +53,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 public abstract class HexalonCommand<P extends Plugin>
 {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+
+    protected static final HexalonApi api = HexalonApi.get();
 
     protected final String playersOnly = "<red>This command can only be executed in-game.";
     protected final String noPermission = "<red>You do not have permission to execute this command!";

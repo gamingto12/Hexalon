@@ -59,8 +59,7 @@ public class CommandLoader
     }
 
     /**
-     * Discovers commands in the package of {@code sacrifice}, for the plugin that provides it. This is the
-     * constructor KoolSMPCore's loader had.
+     * Discovers commands in the package of {@code sacrifice}, for the plugin that provides it.
      */
     public CommandLoader(Class<? extends HexalonCommand<?>> sacrifice)
     {
