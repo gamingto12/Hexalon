@@ -398,6 +398,58 @@ listeners.unloadListeners();
 A `HexalonListener` does nothing until it is registered, either by a `ListenerLoader` or by calling `register()`
 yourself. It provides `plugin` (typed as your plugin, like `HexalonCommand`), `mmDeserialize(...)` and `runSync(...)`, which runs a task on the server thread.
 
+#### Using the helpers without Hexalon on the server
+
+The helpers are also published on their own as `me.gamingto12:hexalon-minecraft-api`. It has no Discord
+dependency and is meant to be **shaded and relocated** into your plugin, so your plugin works on servers that
+do not have Hexalon. (If you depend on `hexalon-api` instead, Hexalon must be installed: its jar provides the
+classes at runtime, and without it your plugin fails with `NoClassDefFoundError`.)
+
+Gradle (Kotlin DSL, with the Shadow plugin):
+
+```kotlin
+repositories {
+    maven("https://gamingto12.me/maven")
+}
+
+dependencies {
+    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
+    implementation("me.gamingto12:hexalon-minecraft-api:1.4.0")
+}
+
+tasks.shadowJar {
+    // Required: gives your plugin a private copy, so it cannot clash with other plugins that shade it too.
+    relocate("me.gamingto12.api.minecraft", "com.example.myplugin.libs.hexalon")
+}
+```
+
+Maven (maven-shade-plugin):
+
+```xml
+<dependency>
+    <groupId>me.gamingto12</groupId>
+    <artifactId>hexalon-minecraft-api</artifactId>
+    <version>1.4.0</version>
+</dependency>
+
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-shade-plugin</artifactId>
+    <configuration>
+        <relocations>
+            <relocation>
+                <pattern>me.gamingto12.api.minecraft</pattern>
+                <shadedPattern>com.example.myplugin.libs.hexalon</shadedPattern>
+            </relocation>
+        </relocations>
+    </configuration>
+</plugin>
+```
+
+Use `implementation` / the default `compile` scope here, never `compileOnly` / `provided`. Your code is
+written the same way as above; only the dependency changes. Do not declare Hexalon in your `paper-plugin.yml`
+unless you also use its Discord API.
+
 ## Compiling
 
 You need JDK 25. Run `gradlew.bat clean build` on Windows or `./gradlew clean build` on macOS/Linux. The plugin

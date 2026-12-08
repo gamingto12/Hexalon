@@ -58,8 +58,9 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 // ---- Public API artifact -------------------------------------------------------------------------------
-// Other plugins compile against `me.gamingto12:hexalon-api`, which holds only me.gamingto12.api and a POM that
-// pulls in Discord4J. It is published to the website's Maven repository by the release workflow.
+// Other plugins compile against `me.gamingto12:hexalon-api` (me.gamingto12.api, plus Discord4J and the helpers below
+// as dependencies) or, without Hexalon on the server, shade `me.gamingto12:hexalon-minecraft-api` (only
+// me.gamingto12.api.minecraft). It is published to the website's Maven repository by the release workflow.
 
 val apiJar by tasks.registering(Jar::class) {
     description = "Jar containing only the public API (me.gamingto12.api)"
@@ -67,6 +68,24 @@ val apiJar by tasks.registering(Jar::class) {
     from(sourceSets.main.get().output) {
         include("me/gamingto12/api/**")
         exclude("me/gamingto12/api/BuildInfo*") // internal: refers to the plugin's main class
+        exclude("me/gamingto12/api/minecraft/**") // published separately as hexalon-minecraft-api
+    }
+}
+
+val minecraftApiJar by tasks.registering(Jar::class) {
+    description = "Jar containing only the Minecraft helpers (me.gamingto12.api.minecraft)"
+    archiveBaseName.set("hexalon-minecraft-api")
+    from(sourceSets.main.get().output) {
+        include("me/gamingto12/api/minecraft/**")
+    }
+}
+
+val minecraftApiSourcesJar by tasks.registering(Jar::class) {
+    description = "Sources of the Minecraft helpers"
+    archiveBaseName.set("hexalon-minecraft-api")
+    archiveClassifier.set("sources")
+    from(sourceSets.main.get().allJava) {
+        include("me/gamingto12/api/minecraft/**")
     }
 }
 
@@ -77,6 +96,7 @@ val apiSourcesJar by tasks.registering(Jar::class) {
     from(sourceSets.main.get().allJava) {
         include("me/gamingto12/api/**")
         exclude("me/gamingto12/api/BuildInfo.java")
+        exclude("me/gamingto12/api/minecraft/**")
     }
 }
 
@@ -100,12 +120,38 @@ publishing {
                 // Discord4J types appear in the API, so consumers need it at compile time. Paper is deliberately
                 // not declared: every plugin project already has it.
                 withXml {
-                    val dependency = asNode().appendNode("dependencies").appendNode("dependency")
+                    val dependencies = asNode().appendNode("dependencies")
+                    val dependency = dependencies.appendNode("dependency")
                     dependency.appendNode("groupId", "com.discord4j")
                     dependency.appendNode("artifactId", "discord4j-core")
                     dependency.appendNode("version", libs.versions.discord4j.get())
                     dependency.appendNode("scope", "compile")
+                    // The Minecraft helpers live in their own artifact; hexalon-api brings it along.
+                    val minecraft = dependencies.appendNode("dependency")
+                    minecraft.appendNode("groupId", project.group.toString())
+                    minecraft.appendNode("artifactId", "hexalon-minecraft-api")
+                    minecraft.appendNode("version", project.version.toString())
+                    minecraft.appendNode("scope", "compile")
                 }
+            }
+        }
+
+        create<MavenPublication>("minecraftApi") {
+            artifactId = "hexalon-minecraft-api"
+            artifact(minecraftApiJar)
+            artifact(minecraftApiSourcesJar)
+
+            pom {
+                name.set("Hexalon Minecraft API")
+                description.set("Paper command and listener helpers from Hexalon. No Discord dependency; meant to be shaded and relocated.")
+                url.set("https://github.com/gamingto12/Hexalon")
+                licenses {
+                    license {
+                        name.set("GNU General Public License v3.0")
+                        url.set("https://www.gnu.org/licenses/gpl-3.0.txt")
+                    }
+                }
+                // Paper is not declared: every plugin project already has it.
             }
         }
     }
@@ -173,9 +219,6 @@ tasks {
         exclude("META-INF/maven/**", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES")
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
         exclude("META-INF/versions/*/module-info.class", "module-info.class")
-        exclude("natives/**")
-        // Voice-only: Discord4J's voice support (encryption and DAVE) uses Tink and protobuf. Hexalon never joins voice.
-        exclude("com/google/crypto/**", "com/google/protobuf/**", "google/protobuf/**")
     }
 
     assemble {

@@ -119,7 +119,7 @@ jobs:
           git -C website rm -q -f --ignore-unmatch Hexalon.jar Hexalon.jar.sig
 
           # Maven repository for plugins that use the API: https://gamingto12.me/maven
-          ./gradlew --no-daemon publishApiPublicationToWebsiteRepository \
+          ./gradlew --no-daemon publishAllPublicationsToWebsiteRepository \
             -Pversion="$VERSION" -PmavenRepoDir="$GITHUB_WORKSPACE/website/maven"
 
           printf '%s\n' "$VERSION" > website/hexalon

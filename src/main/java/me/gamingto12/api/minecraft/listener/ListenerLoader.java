@@ -61,7 +61,6 @@ public class ListenerLoader
     }
 
     /** Creates and registers every listener. Listeners that are already registered are left alone. */
-    @SuppressWarnings("rawtypes")
     public synchronized void loadListeners()
     {
         Set<Class<?>> seen = new HashSet<>();
