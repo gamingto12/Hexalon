@@ -44,7 +44,7 @@ public final class PluginClasses
      * @param onSkipped   told about classes that could not be loaded, may be {@code null}
      */
     public static <T> List<Class<? extends T>> subtypes(Class<?> anchor, String basePackage, Class<T> type,
-                                                       BiConsumer<String, Throwable> onSkipped)
+                                                        BiConsumer<String, Throwable> onSkipped)
     {
         ClassLoader loader = anchor.getClassLoader();
         List<Class<? extends T>> found = new ArrayList<>();
@@ -69,18 +69,20 @@ public final class PluginClasses
         return found;
     }
 
-    /** Constructs {@code type} with a {@code (Plugin)} constructor if it has one, otherwise a no-argument one. */
+    /**
+     * Constructs {@code type} with a one-argument constructor that accepts the plugin (its parameter may be
+     * {@code Plugin} or your own plugin class), otherwise with a no-argument one.
+     */
     public static <T> T instantiate(Plugin plugin, Class<? extends T> type) throws ReflectiveOperationException
     {
-        try
+        for (Constructor<?> candidate : type.getDeclaredConstructors())
         {
-            Constructor<? extends T> withPlugin = type.getDeclaredConstructor(Plugin.class);
-            withPlugin.setAccessible(true);
-            return withPlugin.newInstance(plugin);
-        }
-        catch (NoSuchMethodException ignored)
-        {
-            // fall through to the no-argument constructor
+            Class<?>[] parameters = candidate.getParameterTypes();
+            if (parameters.length == 1 && parameters[0].isInstance(plugin))
+            {
+                candidate.setAccessible(true);
+                return type.cast(candidate.newInstance(plugin));
+            }
         }
 
         Constructor<? extends T> empty = type.getDeclaredConstructor();

@@ -11,8 +11,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.gamingto12.api.HexalonApiProvider;
 import me.gamingto12.hexalon.bridge.DiscordChatRelay;
 import me.gamingto12.hexalon.bridge.GameChatRelay;
@@ -30,7 +28,7 @@ import me.gamingto12.hexalon.discord.command.builtin.TpsCommand;
 import me.gamingto12.hexalon.discord.command.builtin.UptimeCommand;
 import me.gamingto12.hexalon.discord.webhook.DiscordWebhookService;
 import me.gamingto12.hexalon.event.SimpleEventBus;
-import me.gamingto12.hexalon.minecraft.HexalonCommand;
+import me.gamingto12.hexalon.minecraft.HexalonCMD;
 import me.gamingto12.api.BuildInfo;
 import me.gamingto12.hexalon.update.UpdateChecker;
 import me.gamingto12.hexalon.util.ServerThread;
@@ -97,7 +95,7 @@ public final class Hexalon extends JavaPlugin implements Listener
             new ListenerLoader(this).add(new MinecraftListener(this, chat, gameEvents)).loadListeners();
             getServer().getPluginManager().registerEvents(this, this);
 
-            new CommandLoader(this).add(new HexalonCommand(this, api, build)).registerOn();
+            new CommandLoader(this).add(new HexalonCMD(this, api, build)).registerOn();
 
             discord.start();
 

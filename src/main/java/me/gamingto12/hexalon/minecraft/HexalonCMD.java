@@ -2,6 +2,7 @@ package me.gamingto12.hexalon.minecraft;
 
 import java.util.List;
 
+import me.gamingto12.api.minecraft.command.HexalonCommand;
 import org.bukkit.command.CommandSender;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -17,18 +18,16 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 /** The {@code /hexalon} command, built on the same {@link HexalonCommand} API that other plugins can use. */
 @CommandParameters(name = "hexalon", description = "Hexalon plugin commands", usage = "/<command> [help|invite|status|reload|broadcast]")
-public final class HexalonCommand extends me.gamingto12.api.minecraft.command.HexalonCommand
+public final class HexalonCMD extends HexalonCommand<Hexalon>
 {
     private static final String ADMIN_PERMISSION = "hexalon.admin";
 
-    private final Hexalon hexalon;
     private final HexalonApi api;
     private final BuildInfo build;
 
-    public HexalonCommand(Hexalon hexalon, HexalonApi api, BuildInfo build)
+    public HexalonCMD(Hexalon hexalon, HexalonApi api, BuildInfo build)
     {
         super(hexalon);
-        this.hexalon = hexalon;
         this.api = api;
         this.build = build;
     }
@@ -70,7 +69,7 @@ public final class HexalonCommand extends me.gamingto12.api.minecraft.command.He
 
     private String invite()
     {
-        String invite = hexalon.settings().discord().invite();
+        String invite = plugin.settings().discord().invite();
         return invite.isEmpty() ? "Not configured" : invite;
     }
 
@@ -99,7 +98,7 @@ public final class HexalonCommand extends me.gamingto12.api.minecraft.command.He
 
     private void showStatus(CommandSender sender)
     {
-        String chat = hexalon.settings().chat().channel();
+        String chat = plugin.settings().chat().channel();
         sender.sendMessage(Text.mm("<gray>Discord: <status>",
                 Placeholder.parsed("status", api.isConnected() ? "<green>connected" : "<red>not connected")));
         sender.sendMessage(Text.mm("<gray>Chat channel <white><name></white>: <state>",
@@ -113,13 +112,13 @@ public final class HexalonCommand extends me.gamingto12.api.minecraft.command.He
 
     private void reload(CommandSender sender)
     {
-        hexalon.reloadAll();
+        plugin.reloadAll();
         sender.sendMessage(Text.mm("<green>Configuration reloaded."));
     }
 
     private void broadcastToDiscord(CommandSender sender, String message)
     {
-        String channel = hexalon.settings().chat().channel();
+        String channel = plugin.settings().chat().channel();
         if (api.channels().id(channel).isEmpty())
         {
             sender.sendMessage(Text.mm("<red>Discord chat channel is unavailable."));
@@ -127,7 +126,7 @@ public final class HexalonCommand extends me.gamingto12.api.minecraft.command.He
         }
 
         api.channels().send(channel, message).subscribe(null,
-                error -> hexalon.getSLF4JLogger().warn("Could not broadcast to Discord", error));
+                error -> plugin.getSLF4JLogger().warn("Could not broadcast to Discord", error));
         sender.sendMessage(Text.mm("<green>Message sent to Discord."));
     }
 }

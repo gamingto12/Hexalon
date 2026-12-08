@@ -3,7 +3,6 @@ package me.gamingto12.api.minecraft.command;
 import java.util.List;
 import java.util.Locale;
 
-import me.gamingto12.api.HexalonApi;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -34,7 +33,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  *
  * <pre>{@code
  * @CommandParameters(name = "heal", description = "Heal a player", aliases = {"h"})
- * public class HealCommand extends HexalonCommand
+ * public class HealCommand extends HexalonCommand<MyPlugin>
  * {
  *     @Override
  *     public void build(LiteralArgumentBuilder<CommandSourceStack> root)
@@ -45,22 +44,21 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  * }
  * }</pre>
  *
- * <p>The owning plugin is found automatically from the class's own class loader, so subclasses need no
- * constructor. Provide a {@code (Plugin)} constructor and call {@link #HexalonCommand(Plugin)} if you prefer to pass
- * it explicitly.
+ * <p>{@code P} is your plugin's main class, so {@link #plugin} has your own type and its methods are available
+ * directly, for example {@code plugin.getHologramManager()}. The plugin is found automatically from the class's
+ * own class loader, so subclasses need no constructor; call from a constructor if you
+ * prefer to pass it explicitly. If you do not need your own type, use {@code HexalonCommand<JavaPlugin>}.
  */
-public abstract class HexalonCommand
+public abstract class HexalonCommand<P extends Plugin>
 {
-    protected static final HexalonApi api = HexalonApi.get();
-
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
 
     protected final String playersOnly = "<red>This command can only be executed in-game.";
     protected final String noPermission = "<red>You do not have permission to execute this command!";
     protected final String playerNotFound = "<gray>Could not find specified player";
 
-    /** The plugin that owns this command. */
-    protected final Plugin plugin;
+    /** The plugin that owns this command, typed as your plugin's main class. */
+    protected final P plugin;
 
     private final CommandParameters parameters;
 
@@ -69,17 +67,18 @@ public abstract class HexalonCommand
         this(null);
     }
 
-    protected HexalonCommand(@Nullable Plugin plugin)
+    @SuppressWarnings("unchecked")
+    protected HexalonCommand(@Nullable P plugin)
     {
         CommandParameters annotation = getClass().getAnnotation(CommandParameters.class);
         if (annotation == null)
             throw new IllegalStateException(getClass().getName() + " must be annotated with @CommandParameters");
 
         this.parameters = annotation;
-        this.plugin = plugin != null ? plugin : JavaPlugin.getProvidingPlugin(getClass());
+        this.plugin = plugin != null ? plugin : (P) JavaPlugin.getProvidingPlugin(getClass());
     }
 
-    public final Plugin getPlugin()
+    public final P getPlugin()
     {
         return plugin;
     }

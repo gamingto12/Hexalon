@@ -30,8 +30,8 @@ public class ListenerLoader
 {
     private final Plugin plugin;
     private final String basePackage; // null: explicit listeners only
-    private final List<HexalonListener> explicit = new ArrayList<>();
-    private final List<HexalonListener> listeners = new ArrayList<>();
+    private final List<HexalonListener<?>> explicit = new ArrayList<>();
+    private final List<HexalonListener<?>> listeners = new ArrayList<>();
 
     /** Registers only the listeners passed to {@link #add}. */
     public ListenerLoader(Plugin plugin)
@@ -54,19 +54,20 @@ public class ListenerLoader
     }
 
     /** Adds listeners that are created by hand, for example because they need constructor arguments. */
-    public ListenerLoader add(HexalonListener... listeners)
+    public ListenerLoader add(HexalonListener<?>... listeners)
     {
         Collections.addAll(explicit, listeners);
         return this;
     }
 
     /** Creates and registers every listener. Listeners that are already registered are left alone. */
+    @SuppressWarnings("rawtypes")
     public synchronized void loadListeners()
     {
         Set<Class<?>> seen = new HashSet<>();
         listeners.forEach(listener -> seen.add(listener.getClass()));
 
-        for (HexalonListener listener : explicit)
+        for (HexalonListener<?> listener : explicit)
         {
             if (seen.add(listener.getClass()))
                 load(listener);
@@ -76,7 +77,7 @@ public class ListenerLoader
             return;
 
         PluginClasses.subtypes(plugin.getClass(), basePackage, HexalonListener.class,
-                (name, error) -> plugin.getSLF4JLogger().debug("Skipping {} while looking for listeners", name, error))
+                        (name, error) -> plugin.getSLF4JLogger().debug("Skipping {} while looking for listeners", name, error))
                 .forEach(listenerClass ->
                 {
                     if (!seen.add(listenerClass))
@@ -92,7 +93,7 @@ public class ListenerLoader
                 });
     }
 
-    private void load(HexalonListener listener)
+    private void load(HexalonListener<?> listener)
     {
         try
         {
@@ -113,7 +114,7 @@ public class ListenerLoader
     }
 
     /** The listeners that are currently registered through this loader. */
-    public synchronized List<HexalonListener> getHexalonListeners()
+    public synchronized List<HexalonListener<?>> getHexalonListeners()
     {
         return List.copyOf(listeners);
     }

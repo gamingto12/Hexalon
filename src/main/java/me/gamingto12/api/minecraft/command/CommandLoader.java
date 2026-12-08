@@ -35,8 +35,8 @@ public class CommandLoader
 {
     private final JavaPlugin plugin;
     private final String basePackage; // null: explicit commands only
-    private final List<HexalonCommand> explicit = new ArrayList<>();
-    private final List<HexalonCommand> hexalonCommands = new ArrayList<>();
+    private final List<HexalonCommand<?>> explicit = new ArrayList<>();
+    private final List<HexalonCommand<?>> hexalonCommands = new ArrayList<>();
 
     /** Registers only the commands passed to {@link #add}. */
     public CommandLoader(JavaPlugin plugin)
@@ -59,15 +59,16 @@ public class CommandLoader
     }
 
     /**
-     * Discovers commands in the package of {@code sacrifice}, for the plugin that provides it.
+     * Discovers commands in the package of {@code sacrifice}, for the plugin that provides it. This is the
+     * constructor KoolSMPCore's loader had.
      */
-    public CommandLoader(Class<? extends HexalonCommand> sacrifice)
+    public CommandLoader(Class<? extends HexalonCommand<?>> sacrifice)
     {
         this(JavaPlugin.getProvidingPlugin(sacrifice), sacrifice.getPackageName());
     }
 
     /** Adds commands that are created by hand, for example because they need constructor arguments. */
-    public CommandLoader add(HexalonCommand... commands)
+    public CommandLoader add(HexalonCommand<?>... commands)
     {
         Collections.addAll(explicit, commands);
         return this;
@@ -93,7 +94,7 @@ public class CommandLoader
     {
         Set<Class<?>> seen = new HashSet<>();
 
-        for (HexalonCommand command : explicit)
+        for (HexalonCommand<?> command : explicit)
         {
             if (seen.add(command.getClass()))
                 register(commands, command);
@@ -103,7 +104,7 @@ public class CommandLoader
             return;
 
         PluginClasses.subtypes(plugin.getClass(), basePackage, HexalonCommand.class,
-                (name, error) -> plugin.getSLF4JLogger().debug("Skipping {} while looking for commands", name, error))
+                        (name, error) -> plugin.getSLF4JLogger().debug("Skipping {} while looking for commands", name, error))
                 .forEach(commandClass ->
                 {
                     if (!seen.add(commandClass))
@@ -119,7 +120,7 @@ public class CommandLoader
                 });
     }
 
-    private void register(Commands commands, HexalonCommand command)
+    private void register(Commands commands, HexalonCommand<?> command)
     {
         try
         {
@@ -139,7 +140,7 @@ public class CommandLoader
     }
 
     /** The commands that were registered successfully. */
-    public List<HexalonCommand> getHexalonCommands()
+    public List<HexalonCommand<?>> getHexalonCommands()
     {
         return Collections.unmodifiableList(hexalonCommands);
     }

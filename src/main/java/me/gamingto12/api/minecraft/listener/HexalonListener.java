@@ -16,7 +16,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  * itself; use a {@link ListenerLoader} to register many at once.
  *
  * <pre>{@code
- * public class JoinListener extends HexalonListener
+ * public class JoinListener extends Hexalon<MyPlugin>
  * {
  *     @EventHandler
  *     public void onJoin(PlayerJoinEvent event)
@@ -26,15 +26,18 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
  * }
  * }</pre>
  *
- * Unlike a listener that registers itself in its constructor, nothing happens until {@link #register()} is
+ * {@code P} is your plugin's main class, so {@link #plugin} has your own type and its methods are available
+ * directly. Use {@code Hexalon<JavaPlugin>} if you do not need that.
+ *
+ * <p>Unlike a listener that registers itself in its constructor, nothing happens until {@link #register()} is
  * called, so a half-built listener is never exposed to events.
  */
-public abstract class HexalonListener implements Listener
+public abstract class HexalonListener<P extends Plugin> implements Listener
 {
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
 
-    /** The plugin that owns this listener. */
-    protected final Plugin plugin;
+    /** The plugin that owns this listener, typed as your plugin's main class. */
+    protected final P plugin;
 
     private boolean registered;
 
@@ -43,9 +46,10 @@ public abstract class HexalonListener implements Listener
         this(null);
     }
 
-    protected HexalonListener(@Nullable Plugin plugin)
+    @SuppressWarnings("unchecked")
+    protected HexalonListener(@Nullable P plugin)
     {
-        this.plugin = plugin != null ? plugin : JavaPlugin.getProvidingPlugin(getClass());
+        this.plugin = plugin != null ? plugin : (P) JavaPlugin.getProvidingPlugin(getClass());
     }
 
     /** Registers this listener's event handlers. Calling it again does nothing. */

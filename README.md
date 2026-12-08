@@ -337,7 +337,7 @@ Brigadier argument tree; `executes(...)` adds the permission re-check and error 
 
 ```java
 @CommandParameters(name = "heal", description = "Heal a player", usage = "/<command> <player>", aliases = {"h"})
-public class HealCommand extends HexalonCommand 
+public class HealCommand extends HexalonCommand<MyPlugin> 
 {
     @Override
     public void build(LiteralArgumentBuilder<CommandSourceStack> root) 
@@ -360,21 +360,25 @@ sub-commands with `requires(...)`.
 Register commands in `onEnable` with a `CommandLoader`:
 
 ```java
-// find every HexalonCommand in a package of your plugin
+// find every KoolCommand in a package of your plugin
 new CommandLoader(this, "com.example.myplugin.commands").registerOn();
 
 // or list them yourself, for commands that need constructor arguments
 new CommandLoader(this).add(new ReloadCommand(this, config)).registerOn();
 ```
 
-Found commands are created with a `(Plugin)` constructor if they have one, otherwise a no-argument one. A
-command that fails to load is logged and skipped. `HexalonCommand` finds its plugin from its own class loader, so
-`protected final Plugin plugin` is available without any constructor code.
+The type parameter is your plugin's main class, so `plugin` has your own type and its methods are available
+directly, e.g. `plugin.getConfig()`. Use `HexalonCommand<JavaPlugin>` if you do not need them.
+
+Found commands are created with a one-argument constructor that takes your plugin (declared as `MyPlugin` or
+`Plugin`) if they have one, otherwise a no-argument one. A command that fails to load is logged and skipped.
+`HexalonCommand` finds its plugin from its own class loader, so `protected final MyPlugin plugin` is available
+without any constructor code.
 
 #### Listeners
 
 ```java
-public class JoinListener extends HexalonListener 
+public class JoinListener extends HexalonListener<MyPlugin> 
 {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) 
@@ -392,7 +396,7 @@ listeners.unloadListeners();
 ```
 
 A `HexalonListener` does nothing until it is registered, either by a `ListenerLoader` or by calling `register()`
-yourself. It provides `plugin`, `mmDeserialize(...)` and `runSync(...)`, which runs a task on the server thread.
+yourself. It provides `plugin` (typed as your plugin, like `HexalonCommand`), `mmDeserialize(...)` and `runSync(...)`, which runs a task on the server thread.
 
 ## Compiling
 
