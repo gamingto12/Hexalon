@@ -20,8 +20,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 @CommandParameters(name = "hexalon", description = "Hexalon plugin commands", usage = "/<command> [help|invite|status|reload|broadcast]")
 public final class HexalonCMD extends HexalonCommand<Hexalon>
 {
-    private static final String ADMIN_PERMISSION = "hexalon.admin";
-
     private final HexalonApi api;
     private final BuildInfo build;
 

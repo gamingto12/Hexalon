@@ -5,7 +5,14 @@ import java.time.Instant;
 
 import me.gamingto12.api.HexalonApi;
 import me.gamingto12.api.minecraft.command.CommandLoader;
+import me.gamingto12.api.minecraft.command.HexalonCommand;
 import me.gamingto12.api.minecraft.listener.ListenerLoader;
+import me.gamingto12.hexalon.discord.command.builtin.*;
+import me.gamingto12.hexalon.link.LinkNotifier;
+import me.gamingto12.hexalon.link.LinkService;
+import me.gamingto12.hexalon.minecraft.HexalonCMD;
+import me.gamingto12.hexalon.minecraft.LinkCMD;
+import me.gamingto12.hexalon.minecraft.UnlinkCMD;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -22,13 +29,8 @@ import me.gamingto12.hexalon.console.ConsoleBridge;
 import me.gamingto12.hexalon.discord.DiscordService;
 import me.gamingto12.hexalon.discord.command.ConsoleCommandService;
 import me.gamingto12.hexalon.discord.command.SlashCommandManager;
-import me.gamingto12.hexalon.discord.command.builtin.ConsoleCommand;
-import me.gamingto12.hexalon.discord.command.builtin.ListCommand;
-import me.gamingto12.hexalon.discord.command.builtin.TpsCommand;
-import me.gamingto12.hexalon.discord.command.builtin.UptimeCommand;
 import me.gamingto12.hexalon.discord.webhook.DiscordWebhookService;
 import me.gamingto12.hexalon.event.SimpleEventBus;
-import me.gamingto12.hexalon.minecraft.HexalonCMD;
 import me.gamingto12.api.BuildInfo;
 import me.gamingto12.hexalon.update.UpdateChecker;
 import me.gamingto12.hexalon.util.ServerThread;
@@ -47,6 +49,7 @@ public final class Hexalon extends JavaPlugin implements Listener
     private SlashCommandManager commands;
     private ConsoleBridge console;
     private GameEventRelay gameEvents;
+    private LinkService links;
 
     /** @return the current configuration snapshot. */
     public Settings settings()
@@ -72,8 +75,11 @@ public final class Hexalon extends JavaPlugin implements Listener
             discord = new DiscordService(this, config, events);
             webhooks = new DiscordWebhookService(config, discord.channels());
             commands = new SlashCommandManager(this, config, discord, serverThread);
+            links = new LinkService(getDataFolder().toPath().resolve("links.txt"), getSLF4JLogger(), events,
+                    () -> getConfig().getInt("link.code-minutes", 10));
+            links.load();
 
-            final HexalonApi api = new HexalonApiImpl(build.version(), discord, events, commands, webhooks);
+            final HexalonApi api = new HexalonApiImpl(build.version(), discord, events, commands, webhooks, links);
             HexalonApiProvider.register(api);
 
             // Built-in features use the public API exactly like third-party plugins do.
@@ -90,12 +96,22 @@ public final class Hexalon extends JavaPlugin implements Listener
             api.commands().register(this, new ListCommand());
             api.commands().register(this, new TpsCommand());
             api.commands().register(this, new UptimeCommand(Instant.now()));
+            final boolean linking = getConfig().getBoolean("link.enabled", true);
+            if (linking)
+            {
+                api.events().subscribe(this, new LinkNotifier(this));
+                api.commands().register(this, new LinkSlashCommand(links));
+                api.commands().register(this, new UnlinkSlashCommand(links));
+            }
 
             final GameChatRelay chat = new GameChatRelay(getSLF4JLogger(), config, api);
             new ListenerLoader(this).add(new MinecraftListener(this, chat, gameEvents)).loadListeners();
             getServer().getPluginManager().registerEvents(this, this);
 
-            new CommandLoader(this).add(new HexalonCMD(this, api, build)).registerOn();
+            final CommandLoader minecraftCommands = new CommandLoader(this).add(new HexalonCMD(this, api, build));
+            if (linking)
+                minecraftCommands.add(new LinkCMD(this, links), new UnlinkCMD(this, links));
+            minecraftCommands.registerOn();
 
             discord.start();
 
@@ -121,6 +137,8 @@ public final class Hexalon extends JavaPlugin implements Listener
             discord.stop(); // also stops the console bridge via DiscordShutdownEvent
         if (webhooks != null)
             webhooks.close();
+        if (links != null)
+            links.close();
         new ListenerLoader(this).unloadListeners();
     }
 

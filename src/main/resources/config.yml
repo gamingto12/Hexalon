@@ -38,6 +38,15 @@ discord:
     enabled: false
     disallowed-commands: ["op", "deop", "?", "execute"]
 
+# link.enabled      = Let players link their Minecraft and Discord accounts. /link in Minecraft gives a code and
+#                     /link <code> in Discord completes it. Other plugins read the result through
+#                     HexalonApi#links(). Needs a restart to change.
+# link.code-minutes = How long a code from /link stays valid.
+# Links are kept in plugins/Hexalon/links.txt.
+link:
+  enabled: true
+  code-minutes: 10
+
 # In-game chat, sent to Discord
 # chat.channel = Name of the channel (from discord.channels) chat is sent to and read from
 # chat.use-display-name = true: show players' full display name (prefixes, nicknames, ...),

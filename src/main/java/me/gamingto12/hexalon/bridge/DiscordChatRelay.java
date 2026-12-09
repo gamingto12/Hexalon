@@ -183,8 +183,8 @@ public final class DiscordChatRelay
 
     private static Component roleComponent(Role role)
     {
-        Component component = Component.text(role.getName());
-        int rgb = role.getColor().getRGB() & 0xFFFFFF;
+        final Component component = Component.text(role.getName());
+        int rgb = role.getPrimaryColor().getRGB() & 0xFFFFFF;
         return rgb == 0 ? component : component.color(TextColor.color(rgb));
     }
 

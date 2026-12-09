@@ -30,6 +30,7 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.paper.api)
 }
 
 // Paper already provides SLF4J; shipping a second copy would only add weight.

@@ -6,6 +6,7 @@ import discord4j.core.GatewayDiscordClient;
 import me.gamingto12.api.command.CommandRegistry;
 import me.gamingto12.api.discord.DiscordChannels;
 import me.gamingto12.api.event.EventBus;
+import me.gamingto12.api.link.AccountLinks;
 import me.gamingto12.api.webhook.WebhookService;
 
 /**
@@ -59,4 +60,7 @@ public interface HexalonApi
 
     /** @return the service that posts messages through Discord webhooks. */
     WebhookService webhooks();
+
+    /** @return the account linking service */
+    AccountLinks links();
 }
