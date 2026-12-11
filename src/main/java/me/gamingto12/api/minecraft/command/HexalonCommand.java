@@ -55,8 +55,6 @@ public abstract class HexalonCommand<P extends Plugin>
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
     protected static final String ADMIN_PERMISSION = "hexalon.admin";
 
-    protected static final HexalonApi api = HexalonApi.get();
-
     protected final String playersOnly = "<red>This command can only be executed in-game.";
     protected final String noPermission = "<red>You do not have permission to execute this command!";
     protected final String playerNotFound = "<gray>Could not find specified player";
